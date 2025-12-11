@@ -1,0 +1,56 @@
+      /* Bootstrap Icons Styling */
+      .header .navmenu .bi {
+          color: var(--header-link);
+          transition: var(--transition);
+      }
+
+      .header .navmenu a:hover .bi,
+      .header .navmenu .dropdown-toggle:hover .bi {
+          color: var(--header-link-hover);
+      }
+
+      .header .navmenu a.active .bi {
+          color: var(--header-link-hover);
+      }
+
+      /* Dropdown menu icons */
+      .dropdown-menu .dropdown-item .bi {
+          color: var(--text-color);
+          transition: var(--transition);
+      }
+
+      .dropdown-menu .dropdown-item:hover .bi {
+          color: var(--header-link-hover);
+      }
+
+      /* Mobile navigation toggle icon */
+      .mobile-nav-toggle.bi {
+          color: var(--header-link);
+          font-size: 1.5rem;
+          transition: var(--transition);
+      }
+
+      .mobile-nav-toggle.bi:hover {
+          color: var(--header-link-hover);
+      }
+
+      /* Scroll to top button icon */
+      .scroll-top .bi {
+          color: white;
+          font-size: 1.2rem;
+      }
+
+      /* Profile dropdown specific styling */
+      .dropdown-toggle .bi-chevron-down {
+          font-size: 0.8rem;
+          margin-left: 0.5rem;
+      }
+
+      /* Icon spacing consistency */
+      .navmenu .bi {
+          font-size: 1rem;
+      }
+
+      .dropdown-menu .bi {
+          font-size: 0.9rem;
+      }

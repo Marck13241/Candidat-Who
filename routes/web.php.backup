@@ -1,0 +1,170 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AdminAuthController;
+use App\Http\Controllers\User\AuthController;
+use App\Http\Controllers\Auth\AuthController as MainAuthController;
+use App\Http\Controllers\AdminController;
+use App\Http\Controllers\UserController;
+use App\Http\Controllers\ObjectivesController;
+use App\Http\Controllers\BrgyOfficialController;
+use App\Http\Controllers\RunningOfficialController;
+use App\Http\Controllers\CurrentSkController;
+use App\Http\Controllers\RunningSkController;
+use App\Http\Controllers\AddOfficialController;
+use App\Http\Controllers\CandidateController;
+use App\Http\Controllers\FeedbackController;
+use App\Http\Controllers\RoleTestController;
+use App\Http\Controllers\VerificationController;
+use App\Http\Controllers\CredentialProofController;
+
+// -----------------------------------
+// Public Routes
+// -----------------------------------
+
+// Landing & Objectives
+Route::get('/', [MainAuthController::class, 'landing'])->name('landing');
+Route::get('/landing', [MainAuthController::class, 'landing'])->name('landing.page');
+Route::get('/auth/status', [MainAuthController::class, 'checkAuthStatus'])->name('auth.status');
+Route::post('/auth/logout', [MainAuthController::class, 'logout'])->name('auth.logout');
+Route::get('/objectives', [ObjectivesController::class, 'show'])->name('objectives.show');
+
+// Public Officials
+Route::get('/brgyofficials', [BrgyOfficialController::class, 'index'])->name('brgyofficials.index');
+Route::get('/brgyofficials/{id}', [BrgyOfficialController::class, 'show'])->whereNumber('id')->name('brgyofficials.show');
+Route::get('/runningofficials', [RunningOfficialController::class, 'index'])->name('runningofficials.index');
+Route::get('/runningofficials/{runningofficial}', [RunningOfficialController::class, 'show'])->whereNumber('runningofficial')->name('runningofficials.show');
+Route::get('/currentsk', [CurrentSkController::class, 'index'])->name('currentsk.index');
+Route::get('/currentsk/{currentsk}', [CurrentSkController::class, 'show'])->name('currentsk.show');
+Route::get('/runningsk', [RunningSkController::class, 'index'])->name('runningsk.index');
+Route::get('/runningsk/{runningsk}', [RunningSkController::class, 'show'])->name('runningsk.show');
+
+// Public Search
+Route::get('/search', [CandidateController::class, 'index'])->name('search');
+
+// Public Feedback
+Route::get('/feedback', [FeedbackController::class, 'index'])->name('feedback.index');
+Route::get('/feedback/create', [FeedbackController::class, 'create'])->name('feedback.create');
+Route::post('/feedback', [FeedbackController::class, 'store'])->name('feedback.store');
+Route::get('/feedback/browse', [FeedbackController::class, 'index'])->name('feedback.browse');
+Route::get('/feedback/general', [FeedbackController::class, 'index'])->name('feedback.general');
+Route::get('/api/feedback/{type}/{id}', [FeedbackController::class, 'getFeedback'])->name('api.feedback.get');
+Route::get('/api/feedback/{type}/{id}/stats', [FeedbackController::class, 'getStats'])->name('api.feedback.stats');
+
+// Legal Pages
+Route::get('/terms', function () { return view('legal.terms'); })->name('legal.terms');
+Route::get('/privacy', function () { return view('legal.privacy'); })->name('legal.privacy');
+
+// -----------------------------------
+// Admin Authentication
+// -----------------------------------
+Route::get('/admin/login', [AdminAuthController::class, 'showLoginForm'])->name('admin.login');
+Route::post('/admin/login', [AdminAuthController::class, 'login'])->name('admin.login.submit');
+Route::get('/admin/register', [AdminAuthController::class, 'showRegisterForm'])->name('admin.register');
+Route::post('/admin/register', [AdminAuthController::class, 'register'])->name('admin.register.submit');
+Route::post('/admin/logout', [AdminAuthController::class, 'logout'])->name('admin.logout');
+
+// -----------------------------------
+// Admin Routes (Protected)
+// -----------------------------------
+Route::prefix('admin')
+    ->middleware(['auth:admin', 'is_admin'])
+    ->as('admin.')
+    ->group(function () {
+
+        Route::get('/home', [AdminController::class, 'index'])->name('home');
+
+        // Barangay Officials
+        Route::resource('brgyofficials', BrgyOfficialController::class);
+
+        // Running Officials
+        Route::resource('runningofficials', RunningOfficialController::class);
+        Route::post('runningofficials/{id}/mark-winner', [RunningOfficialController::class, 'markAsWinner'])->name('runningofficials.mark-winner');
+
+        // Current SK Officials
+        Route::resource('currentsk', CurrentSkController::class);
+        Route::post('currentsk/{id}/mark-winner', [CurrentSkController::class, 'markAsWinner'])->name('currentsk.mark-winner');
+
+        // Running SK Officials
+        Route::resource('runningsk', RunningSkController::class);
+        Route::post('runningsk/{id}/mark-winner', [RunningSkController::class, 'markAsWinner'])->name('runningsk.mark-winner');
+
+        // Add Officials
+        Route::resource('addofficials', AddOfficialController::class);
+
+        // Profile
+        Route::get('/profile', [AdminController::class, 'profile'])->name('profile');
+        Route::get('/profile/edit', [AdminController::class, 'edit'])->name('profile.edit');
+        Route::put('/profile/update', [AdminController::class, 'updateProfile'])->name('profile.update');
+
+        // Candidates
+        Route::get('/candidates', [CandidateController::class, 'index'])->name('candidates.index');
+
+        // Regular Feedback
+        Route::resource('feedback', FeedbackController::class);
+        Route::post('feedback/{id}/verify', [FeedbackController::class, 'verify'])->name('feedback.verify');
+        Route::delete('feedback/{id}', [FeedbackController::class, 'destroy'])->name('feedback.destroy');
+
+        // General Feedback (Contact Form)
+        Route::get('general-feedback', [FeedbackController::class, 'generalIndex'])->name('general-feedback.index');
+        Route::get('general-feedback/{id}', [FeedbackController::class, 'showGeneral'])->name('general-feedback.show');
+        Route::post('general-feedback/{id}/verify', [FeedbackController::class, 'generalVerify'])->name('general-feedback.verify');
+        Route::delete('general-feedback/{id}', [FeedbackController::class, 'destroy'])->name('general-feedback.destroy');
+
+        // Verifications
+        Route::prefix('verifications')->as('verifications.')->group(function () {
+            // User Verifications
+            Route::get('/users', [VerificationController::class, 'userVerifications'])->name('users');
+            Route::get('/users/{user}', [VerificationController::class, 'showUserVerification'])->name('user.show');
+            Route::patch('/users/{user}/approve', [VerificationController::class, 'approveUser'])->name('user.approve');
+            Route::patch('/users/{user}/reject', [VerificationController::class, 'rejectUser'])->name('user.reject');
+
+            // Admin Verifications
+            Route::get('/admins', [VerificationController::class, 'adminVerifications'])->name('admins');
+            Route::get('/admins/{admin}', [VerificationController::class, 'showAdminVerification'])->name('admin.show');
+            Route::patch('/admins/{admin}/approve', [VerificationController::class, 'approveAdmin'])->name('admin.approve');
+            Route::patch('/admins/{admin}/reject', [VerificationController::class, 'rejectAdmin'])->name('admin.reject');
+
+            // View & Download ID Documents
+            Route::get('/view/{type}/{id}', [VerificationController::class, 'viewIdDocument'])->name('view');
+            Route::get('/download/{type}/{id}', [VerificationController::class, 'downloadIdDocument'])->name('download');
+        });
+
+        // Credential Proofs
+        Route::prefix('credential-proofs')->as('credential-proofs.')->group(function () {
+            Route::get('/', [CredentialProofController::class, 'index'])->name('index');
+            Route::get('/{id}', [CredentialProofController::class, 'show'])->name('show');
+            Route::post('/{id}/approve', [CredentialProofController::class, 'approve'])->name('approve');
+            Route::post('/{id}/reject', [CredentialProofController::class, 'reject'])->name('reject');
+            Route::get('/{id}/download', [CredentialProofController::class, 'download'])->name('download');
+        });
+
+        Route::get('/set-remember', [AdminAuthController::class, 'setRemember'])->name('set-remember');
+    });
+
+// -----------------------------------
+// User Authentication
+// -----------------------------------
+Route::get('/user/login', [AuthController::class, 'showLoginForm'])->name('user.login');
+Route::post('/user/login', [AuthController::class, 'login'])->name('user.login.submit');
+Route::get('/user/register', [AuthController::class, 'showRegisterForm'])->name('user.register');
+Route::post('/user/register', [AuthController::class, 'register'])->name('user.register.submit');
+Route::match(['get', 'post'], '/user/logout', [AuthController::class, 'logout'])->name('user.logout');
+
+// User Routes (protected)
+Route::prefix('user')->middleware(['auth:web', 'is_user'])->group(function () {
+    Route::get('/home', [UserController::class, 'index'])->name('user.home');
+    Route::get('/profile/edit', [UserController::class, 'editProfile'])->name('user.profile.edit');
+    Route::put('/profile/update', [UserController::class, 'updateProfile'])->name('user.profile.update');
+    Route::get('/set-remember', [AuthController::class, 'setRemember'])->name('user.set-remember');
+});
+
+// -----------------------------------
+// Role Testing (Dev)
+// -----------------------------------
+Route::prefix('test-roles')->group(function () {
+    Route::get('/api', [RoleTestController::class, 'testRoles'])->name('test.roles.api');
+    Route::get('/info', [RoleTestController::class, 'showRoleInfo'])->name('test.roles.info');
+    Route::get('/admin-only', [RoleTestController::class, 'adminOnly'])->name('test.roles.admin');
+    Route::get('/user-only', [RoleTestController::class, 'userOnly'])->name('test.roles.user');
+});
